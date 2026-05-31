@@ -34,3 +34,6 @@ logs/
 # Local config
 .env
 application-local.yml
+
+# Broken git metadata backups
+.git.broken-*/
