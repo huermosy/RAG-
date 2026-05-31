@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>电信 CRM 智能客服 POC</title>
+  <style>
+    body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+           max-width: 760px; margin: 24px auto; padding: 0 16px; color: #222; }
+    h1 { font-size: 20px; }
+    #chat { border: 1px solid #ddd; border-radius: 8px; padding: 12px; height: 480px; overflow-y: auto; background: #fafafa; }
+    .msg { margin: 8px 0; line-height: 1.55; white-space: pre-wrap; }
+    .me  { color: #1565c0; }
+    .bot { color: #2e7d32; }
+    .meta { color: #888; font-size: 12px; }
+    form { display: flex; gap: 8px; margin-top: 12px; }
+    input[type=text] { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+    button { padding: 10px 18px; background: #1976d2; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+    button:disabled { background: #aaa; cursor: not-allowed; }
+    .tip { color: #777; font-size: 12px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>电信 CRM 智能客服 POC</h1>
+  <div id="chat"></div>
+  <form id="form">
+    <input id="q" type="text" autocomplete="off" placeholder="例如：我的积分怎么查 / 帮我开通日本漫游，号码 13800001111" />
+    <button id="send" type="submit">发送</button>
+  </form>
+  <p class="tip">通过 <code>GET /api/chat/stream</code>（SSE）流式接收回答。</p>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const form = document.getElementById('form');
+    const input = document.getElementById('q');
+    const sendBtn = document.getElementById('send');
+
+    function append(role, text, klass) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + klass;
+      div.textContent = (role ? role + '：' : '') + text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (!q) return;
+      append('我', q, 'me');
+      input.value = '';
+      sendBtn.disabled = true;
+
+      const botDiv = append('客服', '', 'bot');
+      const url = '/api/chat/stream?session_id=web&question=' + encodeURIComponent(q);
+      const es = new EventSource(url);
+      es.onmessage = (ev) => {
+        // SSE 默认按 \n 拼接 data:，这里把每个 char 当一个事件
+        botDiv.textContent += ev.data;
+        chat.scrollTop = chat.scrollHeight;
+      };
+      es.onerror = () => {
+        es.close();
+        sendBtn.disabled = false;
+      };
+      es.addEventListener('end', () => { es.close(); sendBtn.disabled = false; });
+    });
+  </script>
+</body>
+</html>

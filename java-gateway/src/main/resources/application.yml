@@ -1,0 +1,20 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: crm-chat-gateway
+  webflux:
+    static-path-pattern: /**
+
+# Python AI 子服务地址
+ai:
+  base-url: ${AI_BASE_URL:http://localhost:9000}
+  connect-timeout-ms: 5000
+  read-timeout-seconds: 60
+  timeout-seconds: 60
+
+logging:
+  level:
+    com.example.crmchat: INFO
+    reactor.netty.http.client: WARN
